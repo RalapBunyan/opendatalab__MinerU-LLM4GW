@@ -1,0 +1,52 @@
+# This workflow will install Python dependencies, run tests and lint with a variety of Python versions
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
+
+name: mineru-cli-test
+on:
+  push:
+    branches:
+      - "master"
+      - "dev"
+    paths-ignore:
+      - "cmds/**"
+      - "**.md"
+
+jobs:
+  cli-test:
+    name: Tests and Coverage Processing
+    if: github.repository == 'RalapBunyan/opendatalab__MinerU-LLM4GW'
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_VERSION: "3.10"
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: dev
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "latest"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+
+      - name: Create and activate virtual environment
+        run: |
+          uv venv --python "$PYTHON_VERSION" .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
+
+      - name: Install project and test dependencies
+        run: uv pip install -e ".[test]"
+
+      - name: Clean coverage data
+        run: coverage erase
+
+      - name: Run tests with coverage
+        run: coverage run -m pytest
+
+      - name: Process coverage results
+        run: |
+          coverage combine
+          coverage report
